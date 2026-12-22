@@ -9,6 +9,7 @@ create table if not exists public.records (
   at  timestamptz not null default now(),
   -- niveles válidos y tiempo mínimo creíble de cada uno
   constraint tiempo_creible check (
+    (map = '6x6-5'    and ms >= 1000) or
     (map = '8x8-10'   and ms >= 2000) or
     (map = '9x11-16'  and ms >= 5000) or
     (map = '10x12-22' and ms >= 8000))

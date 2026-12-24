@@ -4,6 +4,7 @@ Buscaminas para el navegador, con un tutorial y cuatro niveles: amanecer, bahía
 
 - `juego/`: la página que publica Netlify. Cada cambio en `main` se publica solo.
 - `juego/config.js`: dirección y clave pública de Supabase. Nunca pongas aquí la clave secreta.
+- `juego/luces.js`: luces y sombras en WebGL, con calidad automática. Sin WebGL el juego usa el diseño plano.
 - `base-de-datos.sql`: tabla de récords. Se ejecuta a mano en Supabase, en SQL Editor.
 - `niveles.sql`: actualiza una tabla ya creada cuando se agregan niveles.
 

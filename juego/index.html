@@ -388,6 +388,7 @@ main::after{background:linear-gradient(84deg,#0000 20%,var(--ray) 27%,#0000 33%,
 #sh h2{margin:0;font:400 28px/1.1 "Lilita One",Nunito,sans-serif;text-align:center}#shI{display:block;width:auto;max-width:100%;height:min(58dvh,500px);margin:auto;border-radius:12px;box-shadow:0 6px 18px #0006;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shI[hidden],#shS[hidden],#shD[hidden]{display:none}
 #shM{margin:0;text-align:center;font-size:15px}#shM:empty{display:none}#sh div{display:flex;gap:8px}#sh button,#shD{flex:1;min-height:48px;display:grid;place-items:center;border-radius:14px;padding:8px;font-size:16px;text-align:center;text-decoration:none;background:var(--btn);color:#fff;box-shadow:inset 0 1.500px 0 #ffffff59,0 3px 0 var(--btn2)}#shS{background:#ffd23c!important;color:#3a2100!important;font-size:18px!important;box-shadow:inset 0 2px 0 #fff9,0 3px 0 #b88700!important}#shX{background:none!important;color:inherit!important;box-shadow:none!important;text-decoration:underline!important;min-height:44px!important}
 #lux{position:fixed;inset:0;z-index:12;pointer-events:none;opacity:0}
+.c .pix{width:88%;height:88%;object-fit:contain;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none}.c.f .pix{animation:drop .3s cubic-bezier(.3,1.700,.5,1)}
 #luz{min-height:44px;padding:0 18px;border-radius:14px;font-size:15px;background:var(--btn);color:#fff;box-shadow:inset 0 1.500px 0 #ffffff59,0 3px 0 var(--btn2)}
 /* Con WebGL activo */
 canvas.gl{position:absolute;display:block;pointer-events:none}
@@ -398,12 +399,13 @@ html:not(.gl) canvas.gl{display:none}
 .gl .c.o>span{text-shadow:0 1px 0 #ffffffb3,0 2.500px 3px #00000059}.gl[data-art="3"] .c.o>span{text-shadow:0 0 9px currentColor,0 2px 2px #000}
 .gls .sky>svg:not(.as),.gls .as>path,.gls .as .arc,.gls .as .halo,.gls .as .rays,.gls .as .st,.gls .wave{display:none}
 .gls .boat{visibility:hidden;animation:none}.gls .boat svg{animation:none!important;transform:none!important}
-.gls .sun{filter:none}
+.gls.px .sky>svg{display:none}
 </style>
 
 <script src="luces.js"></script>
 <script src="config.js"></script>
 <script src="records.js"></script>
+<script src="explosion.js"></script>
 <script src="compartir.js"></script>
 <script>
 {
@@ -522,6 +524,26 @@ function blast(el){
   raf=requestAnimationFrame(step);
 }
 
+/* Explosión nueva; si no hay WebGL se usa la anterior */
+function pop(k){
+  if(muted||!ac)return;
+  try{const t=ac.currentTime,n=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain(),b=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;q.type='lowpass';q.frequency.setValueAtTime(1500+Math.random()*900,t);q.frequency.exponentialRampToValueAtTime(90,t+.45);
+    g.gain.setValueAtTime(art()==='sol'?.14:.34,t);g.gain.exponentialRampToValueAtTime(.001,t+.48);n.connect(q).connect(g).connect(ac.destination);n.start();tone(130-k*2,.3,'sine',.2,32)}catch{}
+}
+function kaboom(i){
+  const r=e=>{const q=e.getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2]},[x,y]=r(cells[i]),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const chain=S.mines.filter(m=>m!==i&&!S.flags.includes(m)).map(m=>{const[a,b]=r(cells[m]);return{x:a,y:b,s:Math.random()*.9,t:parseFloat(cells[m].style.getPropertyValue('--d'))}});
+  const old=()=>{window.Luces?.blast(i);blast(cells[i])};
+  if(calm||!window.Boom)return old();
+  const ok=Boom(x,y,{pixel:pix(),soft:art()==='sol',power:LV[S.lv].p,colors:['--t2','--t4','--te','--f1'].map(css),cell:cells[i].offsetWidth,chain,onPop:pop,onBang(){
+    window.Luces?.blast(i);thunder();
+    const p=art()==='sol'?10:20+LV[S.lv].p*8;
+    app.animate(Array.from({length:26},(_,k)=>{const q=(1-k/25)**1.9*p,s=k%2?1:-1;return{transform:k===25?'none':`translate(${s*q*(.5+Math.random()*.5)}px,${(Math.random()-.5)*2*q}px) rotate(${s*q*.05}deg) scale(${1+q*.0016})`}}),{duration:1150});
+  }});
+  if(!ok)old();else tone(90,.17,'sawtooth',.12,900);
+}
+
 /* Partículas */
 function burst(el,cols,n){
   if(calm)return;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
@@ -587,7 +609,8 @@ async function connect(){
 
 /* Dibujo */
 const ART={sol:['mineS','flower','heart'],1:['mine','star','shell'],2:['mine2','coin','anchor'],3:['mine3','gem','bone']};
-const use=(id,c='')=>`<svg class="${c}" viewBox="0 0 40 40" aria-hidden="true"><use href="#${id}"/></svg>`;
+const pix=()=>true;
+const use=(id,c='')=>pix()&&id===ART[art()][0]?`<img class="pix ${c}" src="img/mina_${art()}.png" alt="">`:`<svg class="${c}" viewBox="0 0 40 40" aria-hidden="true"><use href="#${id}"/></svg>`;
 function paint(from=-1){
   const P=S.lv===0&&!over()?TUT[S.step]:null;
   cells.forEach((el,i)=>{
@@ -596,7 +619,7 @@ function paint(from=-1){
     if(el.dataset.key===key)return;el.dataset.key=key;
     const r=i/N|0,c=i%N;
     el.className='c'+((r+c)%2?' k':'')+(o||showMine?' o':'')+(f?' f':'')+(i===S.hit?' hit':'')+(S.st==='lost'&&f&&!m?' bad':'')+(P?.at===i?' glow':'')+(P?.clue===i?' clue':'');
-    if(from>=0)el.style.setProperty('--d',Math.hypot(r-(from/N|0),c-from%N)*(showMine?.09:.035)+'s');
+    if(from>=0)el.style.setProperty('--d',Math.hypot(r-(from/N|0),c-from%N)*(showMine?.13:.035)+(showMine&&i!==S.hit?1.05:0)+'s');
     const deco=o&&!n&&(i%7===3||i%11===5);
     window.Luces?.cell(i,o||showMine?0:1,showMine?4:f?3:deco?2:o&&n?1:0,i===S.hit,from>=0&&(o||showMine)?parseFloat(el.style.getPropertyValue('--d')):0);
     el.innerHTML=showMine?use(ART[art()][0]):f?use('buoy'):!o?'':n?`<span class="n${n}">${n}</span>`:i%7===3?use(ART[art()][1],'deco'):i%11===5?use(ART[art()][2],'deco'):'';
@@ -663,7 +686,7 @@ function reveal(list,src){
   const q=[...list],open=new Set(S.open);let n=0;
   while(q.length){const i=q.pop();
     if(open.has(i)||S.flags.includes(i))continue;
-    if(S.mines.includes(i)){S.open=[...open];S.st='lost';S.hit=i;paint(i);window.Luces?.blast(i);blast(cells[i]);return}
+    if(S.mines.includes(i)){S.open=[...open];S.st='lost';S.hit=i;paint(i);kaboom(i);return}
     open.add(i);n++;if(!count(i))q.push(...near(i))}
   if(!n)return;
   S.open=[...open];window.Luces?.ripple(src);
@@ -703,7 +726,7 @@ function splash(){
   if(art()==='3'){tone(62,1.6,'sawtooth',.2,30);tone(93,1.5,'square',.09,41,.12);[196,233,294].forEach((f,i)=>tone(f,.5,'triangle',.1,f,.2+i*.16))}
 }
 const level=lv=>{S.lv=lv;reset();scrollTo({top:0,behavior:calm?'auto':'smooth'});splash()};
-function reset(){window.Compartir?.cierra();$('share').hidden=true;S=fresh(S.lv);build();mode(S.lv===0?null:false);mine='';$('note').textContent='';rows();if($('logNote').textContent!=='Cargando récords…'&&!/compartida/.test($('logNote').textContent))say();cells.forEach(e=>e.style.removeProperty('--d'));paint();tone(330,.15,'sine',.12,520)}
+function reset(){window.Boom?.stop();window.Compartir?.cierra();$('share').hidden=true;S=fresh(S.lv);build();mode(S.lv===0?null:false);mine='';$('note').textContent='';rows();if($('logNote').textContent!=='Cargando récords…'&&!/compartida/.test($('logNote').textContent))say();cells.forEach(e=>e.style.removeProperty('--d'));paint();tone(330,.15,'sine',.12,520)}
 function mode(f){flagMode=f;$('mOpen').setAttribute('aria-pressed',f===false);$('mFlag').setAttribute('aria-pressed',f===true);guide()}
 function pick(f){
   if(S.lv===0&&!over()){const d=TUT[S.step].do;

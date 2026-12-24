@@ -282,6 +282,7 @@ button.stat.glow{background:var(--btn);padding:4px 8px;outline:4px solid #ffd23c
   <div class="bar" id="end" hidden><div id="msg" role="status"></div><button id="next">Jugar otra vez</button>
     <form id="sign" hidden><label for="ini">Pon tus iniciales, máximo 4 letras</label><input id="ini" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ANA" enterkeyhint="done"><button id="save" disabled>Guardar</button></form>
     <p id="note" role="status"></p>
+    <button id="share" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 8L12 3.500 16.500 8M5 12v8h14v-8"/></svg>Compartir mi récord</button>
   </div>
 
 <style>
@@ -352,6 +353,7 @@ button.stat.glow{background:var(--btn);padding:4px 8px;outline:4px solid #ffd23c
     <path d="M29 30v9M41 32v8M51 37v6" fill="none"/>
     <rect x="18" y="66" width="37" height="14" rx="6"/>
   </g><path d="M46 63q4-8 5-17" stroke="#c9dde4" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M24 76h25" stroke="#c9dde4" stroke-width="3" stroke-linecap="round"/></svg></div></div>
+<dialog id="sh" aria-labelledby="shT"><h2 id="shT">Compartir</h2><img id="shI" alt="Tarjeta con tu récord" hidden><p id="shM" role="status"></p><button id="shS" hidden>Enviar imagen</button><div><a id="shD" hidden>Guardar imagen</a><button id="shC">Copiar mensaje</button></div><button id="shX">Cerrar</button></dialog>
 <div id="lux" aria-hidden="true"></div>
 <div id="splash" role="status" hidden></div>
 <div id="tip" role="status" hidden></div>
@@ -380,6 +382,11 @@ main::before,main::after{content:"";position:absolute;left:-30%;right:-30%;top:0
  background:linear-gradient(100deg,#0000 12%,var(--ray) 17%,#0000 25%,#0000 38%,var(--ray) 41%,var(--ray) 45%,#0000 54%,#0000 66%,var(--ray) 70%,#0000 80%);animation:beam 13s ease-in-out infinite alternate}
 main::after{background:linear-gradient(84deg,#0000 20%,var(--ray) 27%,#0000 33%,#0000 52%,var(--ray) 58%,#0000 68%,#0000 78%,var(--ray) 82%,#0000 88%);animation-duration:19s;animation-direction:alternate-reverse}
 @keyframes beam{from{transform:translateX(-7%);opacity:.45}50%{opacity:1}to{transform:translateX(7%);opacity:.55}}
+#share{flex:1 0 100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;font-size:18px;color:#fff;background:linear-gradient(#ffffff42,#ffffff0d 46%,#0000 52%,#00000026),#cf2d21;box-shadow:inset 0 2px 0 #ffffff80,0 4px 0 #9c1f16,0 10px 16px #0004}#share[hidden]{display:none}
+#share svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
+#sh{border:0;padding:14px 16px 16px;border-radius:22px;width:min(100% - 24px,400px);max-height:96dvh;background:var(--sand);color:var(--ink);box-shadow:0 0 0 4px var(--f1),0 20px 60px #000a;overflow:auto}#sh[open]{display:grid;gap:10px}#sh::backdrop{background:#000b}
+#sh h2{margin:0;font:400 28px/1.1 "Lilita One",Nunito,sans-serif;text-align:center}#shI{display:block;width:auto;max-width:100%;height:min(58dvh,500px);margin:auto;border-radius:12px;box-shadow:0 6px 18px #0006;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shI[hidden],#shS[hidden],#shD[hidden]{display:none}
+#shM{margin:0;text-align:center;font-size:15px}#shM:empty{display:none}#sh div{display:flex;gap:8px}#sh button,#shD{flex:1;min-height:48px;display:grid;place-items:center;border-radius:14px;padding:8px;font-size:16px;text-align:center;text-decoration:none;background:var(--btn);color:#fff;box-shadow:inset 0 1.500px 0 #ffffff59,0 3px 0 var(--btn2)}#shS{background:#ffd23c!important;color:#3a2100!important;font-size:18px!important;box-shadow:inset 0 2px 0 #fff9,0 3px 0 #b88700!important}#shX{background:none!important;color:inherit!important;box-shadow:none!important;text-decoration:underline!important;min-height:44px!important}
 #lux{position:fixed;inset:0;z-index:12;pointer-events:none;opacity:0}
 #luz{min-height:44px;padding:0 18px;border-radius:14px;font-size:15px;background:var(--btn);color:#fff;box-shadow:inset 0 1.500px 0 #ffffff59,0 3px 0 var(--btn2)}
 /* Con WebGL activo */
@@ -397,6 +404,7 @@ html:not(.gl) canvas.gl{display:none}
 <script src="luces.js"></script>
 <script src="config.js"></script>
 <script src="records.js"></script>
+<script src="compartir.js"></script>
 <script>
 {
 /* Niveles: n columnas, m filas, b minas, art escenario, p fuerza de la explosión.
@@ -559,7 +567,7 @@ $('sign').onsubmit=async e=>{
   $('sign').hidden=true;tone(780,.15,'triangle',.15,1200);rows();say();
   const place=all().findIndex(y=>y.id===x.id)+1,t=`${n}, quedaste en el lugar ${place}.`;
   $('note').textContent=t;
-  $('log').scrollIntoView({block:'nearest',behavior:calm?'auto':'smooth'});
+  window.Compartir?.prepara({art:art(),lv:S.lv,name:LV[S.lv].name,n,ms:x.ms,place});$('share').hidden=false;
   const ok=await send(x);
   if(mine===x.id&&!ok)$('note').textContent=t+' Se guardó solo en este dispositivo.';
 };
@@ -695,7 +703,7 @@ function splash(){
   if(art()==='3'){tone(62,1.6,'sawtooth',.2,30);tone(93,1.5,'square',.09,41,.12);[196,233,294].forEach((f,i)=>tone(f,.5,'triangle',.1,f,.2+i*.16))}
 }
 const level=lv=>{S.lv=lv;reset();scrollTo({top:0,behavior:calm?'auto':'smooth'});splash()};
-function reset(){S=fresh(S.lv);build();mode(S.lv===0?null:false);mine='';$('note').textContent='';rows();if($('logNote').textContent!=='Cargando récords…'&&!/compartida/.test($('logNote').textContent))say();cells.forEach(e=>e.style.removeProperty('--d'));paint();tone(330,.15,'sine',.12,520)}
+function reset(){window.Compartir?.cierra();$('share').hidden=true;S=fresh(S.lv);build();mode(S.lv===0?null:false);mine='';$('note').textContent='';rows();if($('logNote').textContent!=='Cargando récords…'&&!/compartida/.test($('logNote').textContent))say();cells.forEach(e=>e.style.removeProperty('--d'));paint();tone(330,.15,'sine',.12,520)}
 function mode(f){flagMode=f;$('mOpen').setAttribute('aria-pressed',f===false);$('mFlag').setAttribute('aria-pressed',f===true);guide()}
 function pick(f){
   if(S.lv===0&&!over()){const d=TUT[S.step].do;

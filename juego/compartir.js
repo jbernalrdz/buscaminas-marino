@@ -46,7 +46,7 @@ async function card(r) {
     t(a.frase, W / 2, 880, 78, '#ffd23c');
     x.shadowColor = a.ray; x.shadowBlur = 40; t(time(r.ms), W / 2, 1062, 210, '#fff', { lw: 22, dy: 9 }); x.shadowBlur = 0;
     /* nivel y lugar en el ranking */
-    const L = `Nivel ${r.lv}: ${r.name}`, P = r.place === 1 ? 'Primer lugar' : r.place && r.place <= 10 ? `Lugar ${r.place}` : ''; x.font = '800 38px Nunito,sans-serif';
+    const L = r.tag || `Nivel ${r.lv}: ${r.name}`, P = r.extra || (r.place === 1 ? 'Primer lugar' : r.place && r.place <= 10 ? `Lugar ${r.place}` : ''); x.font = '800 38px Nunito,sans-serif';
     const lw = x.measureText(L).width + 64, pw = P ? x.measureText(P).width + 64 : 0, tw = lw + (P ? pw + 20 : 0); let px = (W - tw) / 2;
     for (const [s, w, bgc, fc] of [[L, lw, '#ffffff', a.pan], ...(P ? [[P, pw, '#ffd23c', '#3a2100']] : [])]) { x.fillStyle = bgc; x.beginPath(); x.roundRect ? x.roundRect(px, 1108, w, 72, 36) : x.rect(px, 1108, w, 72); x.fill(); x.fillStyle = fc; x.textAlign = 'center'; x.fillText(s, px + w / 2, 1157); px += w + 20 }
     /* reto */
@@ -54,7 +54,7 @@ async function card(r) {
     t(`¿Le ganas a ${r.n}?`, 40, 1313, 56, '#3a2100', { al: 'left', lw: 0, mw: 440 }); t('buscaminas-marino.netlify.app', W - 40, 1309, 34, '#3a2100', { al: 'right', lw: 0, b: 1, mw: 540 });
   });
   const b = await new Promise(y => c.toBlob(y, 'image/jpeg', .92)); if (id !== n || !b) return null;
-  return last = { url: URL.createObjectURL(b), file: new File([b], `Buscaminas nivel ${r.lv} ${r.n}.jpg`, { type: 'image/jpeg' }), txt: `¡Gané el nivel ${r.lv}, ${r.name}, en ${time(r.ms)}! ¿Me ganas? ${WEB}` };
+  return last = { url: URL.createObjectURL(b), file: new File([b], `Buscaminas ${r.file || 'nivel ' + r.lv} ${r.n}.jpg`, { type: 'image/jpeg' }), txt: `${r.txt || `¡Gané el nivel ${r.lv}, ${r.name}, en ${time(r.ms)}! ¿Me ganas?`} ${WEB}` };
 }
 window.Compartir = {
   /* Se prepara al registrar el récord, para que al tocar el botón ya esté lista */

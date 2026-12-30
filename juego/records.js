@@ -6,7 +6,8 @@ window.openRecords = async () => {
   const table = base + '/rest/v1/records', refresh = new Set();
   const call = (q, opt = {}) => fetch(table + q, { ...opt, cache: 'no-store', signal: AbortSignal.timeout?.(12000), headers: { apikey: key, ...opt.headers } });
 
-  return {
+  const api = {
+    actual: null, // nivel a la vista: solo ese se vuelve a consultar
     async add(x) {
       const r = await call('', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
@@ -24,9 +25,11 @@ window.openRecords = async () => {
           next((await r.json()).map(x => ({ ...x, at: Date.parse(x.at) })));
         } catch (e) { console.warn('Récords:', e); fail() }
       };
-      refresh.add(load); load();
-      setInterval(() => document.hidden || load(), 30000);
-      document.addEventListener('visibilitychange', () => document.hidden || load());
+      refresh.add(() => vigente() && load()); load();
+      const vigente = () => !document.hidden && (!api.actual || api.actual === map);
+      setInterval(() => vigente() && load(), 30000);
+      document.addEventListener('visibilitychange', () => vigente() && load());
     }
   };
+  return api;
 };
